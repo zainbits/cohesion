@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 /**
@@ -117,6 +118,8 @@ private const val HIGH_TEXT_CONTRAST = "high_text_contrast_enabled"
  *
  * @param clarity the iOS 27-style slider: 0 = ultra-clear, 1 = fully tinted.
  * @param contrast the phone's accessibility contrast (live by default): more tint and a stronger outline.
+ * @param tint the glass colour, usually `MaterialTheme.colorScheme.surfaceContainer` so it follows the wallpaper
+ *   (Monet); unspecified = neutral (see [GlassStyle.forClarity]).
  */
 @Composable
 public fun ProvideGlass(
@@ -124,9 +127,10 @@ public fun ProvideGlass(
     dark: Boolean,
     mode: GlassMode = rememberAdaptiveGlassMode(),
     contrast: Float = rememberGlassContrast(),
+    tint: Color = Color.Unspecified,
     content: @Composable () -> Unit,
 ) {
-    val style = remember(clarity, dark, contrast) { GlassStyle.forClarity(clarity, dark, contrast) }
+    val style = remember(clarity, dark, contrast, tint) { GlassStyle.forClarity(clarity, dark, contrast, tint) }
     CompositionLocalProvider(
         LocalGlassStyle provides style,
         LocalGlassMode provides mode,

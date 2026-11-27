@@ -68,4 +68,27 @@ class GlassStyleTest {
         assertEquals(GlassStyle.forClarity(0f, false), GlassStyle.forClarity(-3f, false))
         assertEquals(GlassStyle.forClarity(1f, false), GlassStyle.forClarity(9f, false))
     }
+
+    @Test
+    fun themeTintIsUsedAndFullClarityIsThatColour() {
+        val monet = androidx.compose.ui.graphics.Color(0xFF1D2024)
+        val s = GlassStyle.forClarity(1f, dark = true, tint = monet)
+        assertEquals(monet, s.tint)
+        assertEquals(1f, s.tintAlpha)
+        // Below the end the slider still changes the look: the tint keeps rising.
+        assertTrue(GlassStyle.forClarity(0.9f, true, tint = monet).tintAlpha < 1f)
+        assertTrue(GlassStyle.forClarity(0.9f, true).tintAlpha > GlassStyle.forClarity(0.8f, true).tintAlpha)
+    }
+
+    @Test
+    fun accentGetsStrongerWithClarity() {
+        var last = -1f
+        for (i in 0..10) {
+            val s = GlassStyle.forClarity(i / 10f, dark = true)
+            assertTrue(s.accentTintAlpha >= last)
+            last = s.accentTintAlpha
+        }
+        assertEquals(GlassStyle.ACCENT_CLEAR, GlassStyle.forClarity(0f, true).accentTintAlpha)
+        assertEquals(1f, GlassStyle.forClarity(1f, true).accentTintAlpha)
+    }
 }

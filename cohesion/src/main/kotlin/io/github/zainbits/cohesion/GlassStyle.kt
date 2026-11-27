@@ -3,10 +3,12 @@ package io.github.zainbits.cohesion
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import kotlin.math.sqrt
 
 /**
  * How a glass surface looks. All lengths are in dp so a style works on any screen density.
@@ -86,11 +88,23 @@ public data class GlassStyle(
          * @param contrast the phone's accessibility contrast (0 = normal, 1 = high; [rememberGlassContrast]):
          *   the glass gets more tinted (more of the way from [clarity] to fully tinted) and a stronger, wider
          *   outline, like iOS with Increase Contrast or Reduce Transparency.
+         * @param tint the glass colour, usually the theme's surface container (Material You / Monet), so the glass
+         *   takes the wallpaper's hue and fully tinted glass is that colour, not black or white. Unspecified = a
+         *   neutral near-black (dark) or white (light).
+         *
+         * The tint rises over the whole slider (fully opaque only at the end) and the blur with it, so every step
+         * changes the look. A scene's accent (a selected tab) gets stronger with it and is solid at 1, so it never
+         * looks clearer than the glass around it.
          */
-        public fun forClarity(clarity: Float, dark: Boolean, contrast: Float = 0f): GlassStyle {
+        public fun forClarity(clarity: Float, dark: Boolean, contrast: Float = 0f, tint: Color = Color.Unspecified): GlassStyle {
             val k = contrast.coerceIn(0f, 1f)
             val c = (clarity.coerceIn(0f, 1f) + (1f - clarity.coerceIn(0f, 1f)) * CONTRAST_CLARITY * k).coerceIn(0f, 1f)
-            val tintColor = if (dark) Color(0xFF101012) else Color(0xFFFFFFFF)
+            val tintColor = when {
+                tint.isSpecified -> tint.copy(alpha = 1f)
+                dark -> Color(0xFF101012)
+                else -> Color(0xFFFFFFFF)
+            }
+            val solid = c >= SOLID_AT
             // The first part of the slider fades in the colour boost from nothing.
             val r = (c / 0.15f).coerceAtMost(1f)
             // Even clear glass keeps a light veil of the theme's tint (whitish on light, dark on dark),
@@ -102,16 +116,18 @@ public data class GlassStyle(
             val edgeScale = rim / 0.9f
             // Blur rises with tint until the glass is nearly opaque, then switches off:
             // a fully tinted surface hides the content anyway, so the pass would be wasted.
-            val blur = if (c >= 0.97f) 0.dp else lerp(0.dp, 18.dp, (c / 0.8f).coerceAtMost(1f))
+            val blur = if (solid) 0.dp else lerp(0.dp, 18.dp, (c / 0.9f).coerceAtMost(1f))
             return GlassStyle(
                 blurRadius = blur,
                 // A wide band with a deep bend, so the glass reads a little like a pebble: rounded all the
                 // way in from its edge, not just at the rim.
                 refractionBand = 20.dp,
                 refractionDepth = lerp(18.dp, 8.dp, c),
-                saturation = 1f + 0.6f * r - 0.5f * c,
+                // The colour boost eases off only a little, so tinted glass keeps the colours behind it.
+                saturation = 1f + 0.6f * r - 0.2f * c,
                 tint = tintColor,
-                tintAlpha = if (c >= 0.97f) 1f else (veil + 0.80f * c * c).coerceAtMost(1f),
+                // From the veil to opaque over the whole slider (slow at first, so the low half stays glassy).
+                tintAlpha = if (solid) 1f else (veil + (1f - veil) * c * sqrt(c)).coerceAtMost(1f),
                 rim = rim,
                 rimWidth = 1.5.dp,
                 lightAngle = -120f,
@@ -127,6 +143,7 @@ public data class GlassStyle(
                 shadowRadius = 28.dp,
                 shadowOffset = 4.dp,
                 solidColor = lerp(tintColor, if (dark) Color.Black else Color.White, 0.04f).copy(alpha = 0.95f),
+                accentTintAlpha = if (solid) 1f else ACCENT_CLEAR + (1f - ACCENT_CLEAR) * c,
             )
         }
 
@@ -141,6 +158,12 @@ public data class GlassStyle(
 
         /** At full accessibility contrast, how much of the way from the clarity setting to fully tinted. */
         public const val CONTRAST_CLARITY: Float = 0.6f
+
+        /** From this clarity on, the glass is fully tinted (one flat colour, no blur pass). */
+        public const val SOLID_AT: Float = 0.97f
+
+        /** Strength of a scene's accent tint (a selected tab) on clear glass; it rises to 1 with the clarity. */
+        public const val ACCENT_CLEAR: Float = 0.45f
 
         /** At full accessibility contrast, the least strength of the outline. */
         public const val CONTRAST_EDGE: Float = 0.45f
