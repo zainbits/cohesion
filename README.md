@@ -11,7 +11,7 @@ The shared, public engine under Zain's Compose libraries (Vitreous glass, Menisc
 
 Android 13+ (minSdk 33). Apache-2.0.
 
-Coordinates once published: `io.github.zainbits:cohesion`. Until then, consumers build it from a checkout next to theirs with a Gradle composite build:
+Coordinates: `io.github.zainbits:cohesion` (Maven Central, see [RELEASING.md](RELEASING.md)). While below 1.0 the API can change between minor versions. To work on the engine and a consumer together, build it from a checkout next to the consumer with a Gradle composite build:
 
 ```kotlin
 includeBuild("../cohesion") {
